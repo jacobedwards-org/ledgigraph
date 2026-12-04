@@ -1,0 +1,19 @@
+match() {
+	awk '
+BEGIN {
+	for(i = 1; i < ARGC; ++i) {
+		args[i] = ARGV[i]
+		delete ARGV[i]
+	}
+	ARGC = 1
+}
+
+{
+	for (i = 1; i <= length(args); ++i) {
+		if (index($0, args[i]) == 1) {
+			print
+			next
+		}
+	}
+}' "$@"
+}

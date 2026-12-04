@@ -10,7 +10,7 @@ include() {
 	done
 }
 
-include ledger_prices ledger_register field_split plot
+include ledger_prices ledger_register field_split plot textproc
 
 graph_amount_over_time() (
 	period=monthly

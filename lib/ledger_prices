@@ -1,9 +1,11 @@
+# include textproc
+
 ledger_prices() (
 	to_com=USD # TODO: Add option to change in the future
 	IFS='
 '
 	# Does not handle commodities with quotes correctly.
-	for com in $(ledger commodities | egrep "$@")
+	for com in $(ledger commodities | match "$@")
 	do
 		ledger -y %F --no-rounding -X "$to_com" -j prices "$com" | awk -vto_com="$to_com" -vcom="$com" -vOFS='	' '{print $1, com, $2, to_com}'
 	done
