@@ -10,7 +10,7 @@ include() {
 	done
 }
 
-include ledger_prices ledger_register field_split plot textproc
+include ledger_prices ledger_register plot textproc
 
 graph_amount_over_time() (
 	period=monthly
@@ -33,7 +33,7 @@ graph_amount_over_time() (
 
 	data="$(mktemp -dt ledgigraphXXXXXX)"
 	trap 'rm -rf "$data"' 0 INT TERM
-	symbols="$(ledger_register_period "$period" "$@" | cut -f1-2,4 | field_split -o "$data" 2 | tr '\n' ' ')"
+	symbols="$(ledger_register_period "$period" "$@" | cut -f1-2,4 | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
 	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols" "$period"
 )
@@ -53,7 +53,7 @@ graph_price_over_time() (
 
 	data="$(mktemp -dt ledgigraphXXXXXX)"
 	trap 'rm -rf "$data"' 0 INT TERM
-	symbols="$(ledger_prices "$@" | field_split -o "$data" 2 | tr '\n' ' ')"
+	symbols="$(ledger_prices "$@" | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
 	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
 )
