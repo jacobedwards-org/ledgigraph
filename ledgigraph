@@ -1,0 +1,40 @@
+#!/bin/sh
+
+: ${LEDGIGRAPH_LIB:=./lib}
+include() {
+	for lib in "$@"
+	do
+		. "$LEDGIGRAPH_LIB"/"$lib"
+	done
+}
+
+include ledger_prices ledger_register field_split plot
+
+graph_amount_over_time() (
+	period=monthly
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-p) period="${2:?'-p requires an argument'}"; shift ;;
+		(-d) debug=true ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+	case "$period" in
+	(daily|monthly|yearly) ;;
+	(*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+	esac
+
+	data="$(mktemp -dt ledgigraphXXXXXX)"
+	trap 'rm -rf "$data"' 0 INT TERM
+	symbols="$(ledger_register_period "$period" "$@" | cut -f1-2,4 | field_split ${debug:+-d} -o "$data" 2 | tr '\n' ' ')"
+	test -z "$symbols" && exit 1
+	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols" "$period"
+)
+
+graph_amount_over_time "$@"

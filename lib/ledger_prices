@@ -1,0 +1,14 @@
+# returns a single price without a date
+ledger_price() (
+	usage='usage: ledger_price commodity date'
+	com="${1:?$usage}"
+	date="${2:?$usage}"
+	ledger_prices "$com" "$date" | awk 'BEGIN{FS = OFS = '	'} {price=$NF; exit} END {if (!price) exit 1; print price}'
+)
+
+# returns one or more prices with dates
+ledger_prices() {
+	com="${1:?usage: ledger_price commodity [date]}"
+	date="$2"
+	ledger -y %F prices "$com" | awk -vOFS='	' -vdate="$date" 'index($1, date) {print $1, $2; matches++} END{if (!matches) exit 1}'
+}

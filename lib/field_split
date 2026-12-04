@@ -1,0 +1,37 @@
+#!/bin/sh
+
+# NOTE: -r only works with non-regex FS
+field_split() (
+	fs='	'
+	output_dir=./
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-d) debug=true ;;
+		(-f) fs="${2:?requires arg}"; shift ;;
+		(-o) output_dir="${2:?requires arg}"; shift ;;
+		(--) shift; break;;
+		(-*) echo 'usage: field_split [-d] [-f fs] [-o output_dir] field' 1>&2; exit 1;;
+		(*) break;;
+		esac
+		shift
+	done
+	field="${1:?'usage: field_split [...] field'}"
+
+	fields="$(awk -vo="$output_dir" -vf="$field" -F "$fs" '{
+		fields[$f] = 1
+		print > sprintf("%s/%s", o, $f)
+	}
+
+	END {
+		for (k in fields) {
+			print k
+		}
+	}')"
+	echo "$fields"
+	IFS='
+'
+	${debug:-false} && (
+		cd "$output_dir" && awk -vo="$output_dir" 'fn!=FILENAME{fn=FILENAME;printf "---\n%s/%s\n", o, fn}1' $fields 1>&2
+	)
+)

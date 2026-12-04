@@ -1,0 +1,106 @@
+ledger_register_period() (
+	period="${1:?usage: ledger_register_flatten [args ...]}"
+	shift
+	ledger_register "$@" | ledger_register_flatten "$period"
+)
+
+ledger_register() (
+	ledger register -y %F --group-by commodity -j "$@" | awk -vtoday="$(date +%F)" '
+	BEGIN {
+		date = 1
+		amount = 2
+		OFS = "	"
+		OFMT = "%.2f"
+	}
+
+	!c {
+		c = $0
+		if (/^".*"$/) {
+			c = substr(c, 2, length(c) - 2)
+		}
+		next
+	}
+
+	/^$/ {
+		if (c) {
+			print today, c, 0, total
+			c = null
+		}
+		total = 0
+		next
+	}
+
+	{
+		total += $amount
+		print $date, c, $amount, total
+	}
+	END {
+			print today, c, 0, total
+	}'
+)
+
+# NOTE: not working yet
+# total, yearly, monthly, daily
+ledger_register_flatten() (
+	level="${1:-daily}"
+	awk -vlevel="$level" -vsort="sort -t '	' -k2,2 -k1,1" '
+BEGIN {
+	IFS = OFS = "	"
+
+	OFMT="%.2f"
+	# records
+	date = 1
+	commodity = 2
+	amount = 3
+	balance = 4
+
+	# levels
+	daily = 3
+	monthly = 2
+	yearly = 1
+	total = 0
+
+	if (level == "daily")
+		level = daily
+	else if (level == "monthly")
+		level = monthly
+	else if (level == "yearly")
+		level = yearly
+	else if (level == "total")
+		level = total
+	else {
+		printf "%s: Invalid level", level > "/dev/stderr"
+		exit status=1
+	}
+}
+
+{
+	if (level == daily) {
+		dstr = $date
+	} else if (level == total) {
+		dstr = "all"
+	} else {
+		split($1, date_arr, "-")
+		if (level == monthly)
+			dstr = sprintf("%s-%s", date_arr[1], date_arr[2])
+		else
+			dstr = date_arr[1]
+	}
+
+	amounts[dstr,$commodity] += $amount
+	totals[dstr,$commodity] = $balance
+}
+
+END {
+	if (status)
+		exit status
+	for (key in amounts) {
+		if (split(key, key_parts, SUBSEP) != 2) {
+			print "Expected only 1 FS (SUBSEP)" > "/dev/stderr"
+			exit 1
+		}
+		print key_parts[1], key_parts[2], amounts[key], totals[key] | sort
+	}
+}'
+
+)

@@ -1,0 +1,17 @@
+plot() (
+	: ${LEDGIGRAPH_DATA:=./data}
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+	plotfile="${1:?'usage: plot plotfile [...]'}"
+	shift
+	gnuplot ${title:+-e "set title \"$title\""} -c "$LEDGIGRAPH_DATA"/plots/"$plotfile" "$@" > "${output:-/dev/stdout}"
+)
