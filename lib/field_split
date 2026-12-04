@@ -7,7 +7,6 @@ field_split() (
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-d) debug=true ;;
 		(-f) fs="${2:?requires arg}"; shift ;;
 		(-o) output_dir="${2:?requires arg}"; shift ;;
 		(--) shift; break;;
@@ -31,7 +30,7 @@ field_split() (
 	echo "$fields"
 	IFS='
 '
-	${debug:-false} && (
+	$DEBUG && (
 		cd "$output_dir" && awk -vo="$output_dir" 'fn!=FILENAME{fn=FILENAME;printf "---\n%s/%s\n", o, fn}1' $fields 1>&2
 	)
 )
