@@ -38,4 +38,41 @@ graph_amount_over_time() (
 	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols" "$period"
 )
 
-graph_amount_over_time "$@"
+graph_price_over_time() (
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+
+	data="$(mktemp -dt ledgigraphXXXXXX)"
+	trap 'rm -rf "$data"' 0 INT TERM
+	symbols="$(ledger_prices "$@" | field_split -o "$data" 2 | tr '\n' ' ')"
+	test -z "$symbols" && exit 1
+	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
+)
+
+while test $# -gt 0
+do
+	case "$1" in
+	(-d) DEBUG=true ;;
+	(--) shift; break ;;
+	(-*) echo "$1: Invalid option" 1>&2; exit 1 ;;
+	(*) break ;;
+	esac
+	shift
+done
+com="${1:?requies command}"
+shift
+
+case "$com" in
+(amount) graph_amount_over_time "$@" ;;
+(prices) graph_price_over_time "$@" ;;
+(*) echo "$1: Invalid command" 1>&2; exit 1 ;;
+esac
