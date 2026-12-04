@@ -1,7 +1,7 @@
 # usage: datadir symbols [daily]
 # : Implement argument parsing
 
-set term pdfcairo size 8in,5in font "Helvetica,10"
+set term pdfcairo size 11.5in,8in font "Helvetica,10"
 
 set datafile separator "\t"
 
@@ -18,6 +18,11 @@ set grid
 
 set xlabel "Time"
 set xdata time
+
+# NOTE: Doesn't work. I'll need to figure something out, and ideally
+# get 1K, 250K, 1.5M support too.
+#set decimal locale
+#set format y "%'g"
 
 set ylabel "Amount"
 set yrange [0:*]
