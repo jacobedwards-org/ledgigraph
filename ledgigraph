@@ -10,10 +10,11 @@ include() {
 	done
 }
 
-include ledger_prices ledger_register plot textproc
+include ledger_prices ledger_register ledger_value plot textproc
 
 graph_amount_over_time() (
 	period=monthly
+	title='Amount Over Time'
 	while test $# -gt 0
 	do
 		case "$1" in
@@ -39,6 +40,7 @@ graph_amount_over_time() (
 )
 
 graph_price_over_time() (
+	title='Price Over Time'
 	while test $# -gt 0
 	do
 		case "$1" in
@@ -54,6 +56,27 @@ graph_price_over_time() (
 	data="$(mktemp -dt ledgigraphXXXXXX)"
 	trap 'rm -rf "$data"' 0 INT TERM
 	symbols="$(ledger_prices "$@" | split_by_field -o "$data" 2 | tr '\n' ' ')"
+	test -z "$symbols" && exit 1
+	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
+)
+
+graph_value_over_time() (
+	title='Value Over Time'
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+
+	data="$(mktemp -dt ledgigraphXXXXXX)"
+	trap 'rm -rf "$data"' 0 INT TERM
+	symbols="$(ledger_value "$@" | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
 	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
 )
@@ -74,5 +97,6 @@ shift
 case "$com" in
 (amount) graph_amount_over_time "$@" ;;
 (prices) graph_price_over_time "$@" ;;
+(value) graph_value_over_time "$@" ;;
 (*) echo "$1: Invalid command" 1>&2; exit 1 ;;
 esac
