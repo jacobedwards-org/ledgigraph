@@ -11,7 +11,6 @@ while test $# -gt 0
 do
 	case "$1" in
 	(-o) output="${2:?'-o requires an argument.'}"; shift;;
-	(-v) version="${2:?'-v requires an argument.'}"; shift;;
 	(-i) inline_includes=true;;
 	(-D) defs="$defs${defs:+;}${2:?-D requires an argument.'}"; shift ;;
 	(--) shift; break;;
@@ -24,10 +23,7 @@ done
 test $# -eq 0 &&
 	die 'No input files.'
 
-test -z "$version" &&
-	version="$(git describe --dirty --always)"
-
-awk -vdefs="${defs}" -vversion="$version" ${inline_includes:+-vinline_includes=1} 'BEGIN {
+awk -vdefs="${defs}" ${inline_includes:+-vinline_includes=1} 'BEGIN {
 	printf "#!/bin/sh\n# Automatically generated file. DO NOT EDIT.\n"
 	printf "VERSION=%s\n", version
 	print defs

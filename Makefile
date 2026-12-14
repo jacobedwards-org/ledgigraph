@@ -1,4 +1,6 @@
 NAME = ledgigraph
+VERSION != git describe --dirty --always
+
 PREFIX = /usr/local
 SRC = src/ledgigraph
 
@@ -9,12 +11,12 @@ SHELLCHECK = shellcheck -s sh -e SC2086 -x
 ${NAME}: check
 
 ${NAME}: Makefile ${SHC} ${SRC}
-	${SHC} -i -D PREFIX=${PREFIX} -o ${NAME} ${SRC}
+	${SHC} -i -D PREFIX=${PREFIX} -D VERSION=${VERSION} -o ${NAME} ${SRC}
 
 check:
 	${SHELLCHECK} ${SRC}
 
-install:
+install: ${NAME}
 	install -o root -g bin -m 0755 ${NAME} ${PREFIX}/bin/${NAME}
 	rm -rf ${PREFIX}/share/${NAME}
 	cp -r data ${PREFIX}/share/${NAME}
