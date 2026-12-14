@@ -1,17 +1,3 @@
-#!/bin/sh
-
-DEBUG=false
-
-: ${LEDGIGRAPH_LIB:=./lib}
-include() {
-	for lib in "$@"
-	do
-		. "$LEDGIGRAPH_LIB"/"$lib"
-	done
-}
-
-include ledger_prices ledger_register ledger_value ledger_balance plot textproc
-
 graph_amount_over_time() (
 	period=monthly
 	title='Amount Over Time'
@@ -109,23 +95,28 @@ graph_balance_compare() (
 	plot -y "$%.0f" ${format:+-f "$format"} ${title:+-t "$title"} bar-chart.gp "$data"/data.tsv
 )
 
-while test $# -gt 0
-do
-	case "$1" in
-	(-d) DEBUG=true ;;
-	(--) shift; break ;;
-	(-*) echo "$1: Invalid option" 1>&2; exit 1 ;;
-	(*) break ;;
-	esac
-	shift
-done
-com="${1:?requies command}"
-shift
+main() (
+	DEBUG=false
 
-case "$com" in
-(amount) graph_amount_over_time "$@" ;;
-(prices) graph_price_over_time "$@" ;;
-(value) graph_value_over_time "$@" ;;
-(bal|balance) graph_balance_compare "$@" ;;
-(*) echo "$1: Invalid command" 1>&2; exit 1 ;;
-esac
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-d) DEBUG=true ;;
+		(-V) echo "Version $VERSION"; exit ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid option" 1>&2; exit 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+	com="${1:?requies command}"
+	shift
+
+	case "$com" in
+	(amount) graph_amount_over_time "$@" ;;
+	(prices) graph_price_over_time "$@" ;;
+	(value) graph_value_over_time "$@" ;;
+	(bal|balance) graph_balance_compare "$@" ;;
+	(*) echo "$1: Invalid command" 1>&2; exit 1 ;;
+	esac
+)
