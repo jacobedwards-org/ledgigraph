@@ -1,3 +1,12 @@
+#!/bin/sh
+
+. src/lib/ledger_balance
+. src/lib/ledger_prices
+. src/lib/ledger_register
+. src/lib/ledger_value
+. src/lib/plot
+. src/lib/textproc
+
 err() {
 	echo "$progname: $*" 1>&2
 }

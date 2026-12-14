@@ -12,6 +12,7 @@ do
 	case "$1" in
 	(-o) output="${2:?'-o requires an argument.'}"; shift;;
 	(-v) version="${2:?'-v requires an argument.'}"; shift;;
+	(-i) inline_includes=true;;
 	(-D) defs="$defs${defs:+;}${2:?-D requires an argument.'}"; shift ;;
 	(--) shift; break;;
 	(-*) die "$1: Invalid option.";;
@@ -26,7 +27,7 @@ test $# -eq 0 &&
 test -z "$version" &&
 	version="$(git describe --dirty --always)"
 
-awk -vdefs="${defs}" -vversion="$version" 'BEGIN {
+awk -vdefs="${defs}" -vversion="$version" ${inline_includes:+-vinline_includes=1} 'BEGIN {
 	printf "#!/bin/sh\n# Automatically generated file. DO NOT EDIT.\n"
 	printf "VERSION=%s\n", version
 	print defs
@@ -37,10 +38,24 @@ fn != FILENAME {
 	printf "\n\n# %s\n", fn
 }
 
+inline_includes && $1 == "." && NF == 2 {
+	printf "#%s\n", $0
+	while ((s = (getline l < $2)) > 0) {
+		print l
+	}
+	if (s < 0) {
+		printf "Unable to inline %s\n", $2 > "/dev/stderr"
+		exit status=1
+	}
+	close($2)
+	next
+}
+
 1
 
 END {
 	print "main \"$@\""
+	exit status
 }' "$@" > "${output:-/dev/stdout}"
 test -n "$output" &&
 	chmod +x "$output"

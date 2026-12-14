@@ -1,9 +1,18 @@
 NAME = ledgigraph
 PREFIX = /usr/local
-SRC != find src -type f
+SRC = src/ledgigraph
 
-${NAME}: Makefile ./bin/shc ${SRC}
-	./bin/shc -D PREFIX=${PREFIX} -o ${NAME} ${SRC}
+# Disabling SC2086 `$var -> "$var"` because I use it intentionally.
+SHC = ./bin/shc
+SHELLCHECK = shellcheck -s sh -e SC2086 -x
+
+${NAME}: check
+
+${NAME}: Makefile ${SHC} ${SRC}
+	${SHC} -i -D PREFIX=${PREFIX} -o ${NAME} ${SRC}
+
+check:
+	${SHELLCHECK} ${SRC}
 
 install:
 	install -o root -g bin -m 0755 ${NAME} ${PREFIX}/bin/${NAME}
@@ -17,4 +26,4 @@ uninstall:
 clean:
 	rm -f ${NAME}
 
-.PHONY: install uninstall clean
+.PHONY: check install uninstall clean
