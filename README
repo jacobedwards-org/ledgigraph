@@ -1,0 +1,30 @@
+Ledgigraph
+==========
+
+Ledgigraph provides commands to visualize data from
+[ledger](https://ledger-cli.org).
+
+Usage
+-----
+
+In general shellcheck attempts to pass most arguments to ledger
+as-is, so for any report ledger's options like -l and -b can be
+used to restrict graphing data.
+
+More in depth information will be provided in a manpage when the
+project is further developed.
+
+Installation
+------------
+
+To install ledgigraph, run make install (as root if needed):
+
+	$ make install
+
+To disable ShellCheck, use `make SHELLCHECK=echo install`.
+
+Runtime Dependencies
+--------------------
+
+- Common UNIX utilities
+- ledger
