@@ -1,5 +1,5 @@
 plot() (
-	: ${LEDGIGRAPH_DATA:=./data}
+	: ${LEDGIGRAPH_DATA:="${PREFIX:?undefined}/share/ledgigraph"}
 
 	term='x11 persist'
 	while test $# -gt 0
