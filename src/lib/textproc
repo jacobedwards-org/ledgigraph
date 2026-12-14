@@ -117,6 +117,9 @@ trim_common_prefix() (
 		}
 	}
 	END {
+		if (length(lines) == 1) {
+			prefix = ""
+		}
 		cutoff = length(prefix)
 		print prefix > write_prefix
 		close(write_prefix)
