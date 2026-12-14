@@ -17,7 +17,5 @@ plot() (
 	done
 	plotfile="${1:?'usage: plot plotfile [...]'}"
 	shift
-	$DEBUG &&
-		cat "$1" 1>&2
 	gnuplot -e 'set datafile separator "\t"' ${term:+-e "set term $term"} ${title:+-e "set title \"$title\""} ${ytic:+-e "set format y \"$ytic\""} -c "$LEDGIGRAPH_DATA"/plots/"$plotfile" "$@" > "${output:-/dev/stdout}"
 )
