@@ -10,7 +10,7 @@ include() {
 	done
 }
 
-include ledger_prices ledger_register ledger_value plot textproc
+include ledger_prices ledger_register ledger_value ledger_balance plot textproc
 
 graph_amount_over_time() (
 	period=monthly
@@ -18,9 +18,9 @@ graph_amount_over_time() (
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-o) output="${2:?'-o requires an argument'}"; shift ;;
-		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-f) format="${2:?'-f requires an argument'}"; shift ;;
 		(-p) period="${2:?'-p requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
 		(--) shift; break ;;
 		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
 		(*) break ;;
@@ -36,7 +36,7 @@ graph_amount_over_time() (
 	trap 'rm -rf "$data"' 0 INT TERM
 	symbols="$(ledger_register_period "$period" "$@" | cut -f1-2,4 | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
-	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols" "$period"
+	plot ${format:+-f "$format"} ${title:+-t "$title"} amount-over-time.gp "$data" "$symbols" "$period"
 )
 
 graph_price_over_time() (
@@ -44,7 +44,7 @@ graph_price_over_time() (
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-f) format="${2:?'-f requires an argument'}"; shift ;;
 		(-t) title="${2:?'-t requires an argument'}"; shift ;;
 		(--) shift; break ;;
 		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
@@ -57,7 +57,7 @@ graph_price_over_time() (
 	trap 'rm -rf "$data"' 0 INT TERM
 	symbols="$(ledger_prices "$@" | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
-	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
+	plot ${format:+-f "$format"} ${title:+-t "$title"} amount-over-time.gp "$data" "$symbols"
 )
 
 graph_value_over_time() (
@@ -65,7 +65,7 @@ graph_value_over_time() (
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-o) output="${2:?'-o requires an argument'}"; shift ;;
+		(-f) format="${2:?'-f requires an argument'}"; shift ;;
 		(-t) title="${2:?'-t requires an argument'}"; shift ;;
 		(--) shift; break ;;
 		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
@@ -78,7 +78,35 @@ graph_value_over_time() (
 	trap 'rm -rf "$data"' 0 INT TERM
 	symbols="$(ledger_value "$@" | split_by_field -o "$data" 2 | tr '\n' ' ')"
 	test -z "$symbols" && exit 1
-	plot ${title:+-t "$title"} ${output:+-o "$output"} amount-over-time.gp "$data" "$symbols"
+	plot ${format:+-f "$format"} ${title:+-t "$title"} amount-over-time.gp "$data" "$symbols"
+)
+
+graph_balance_compare() (
+	depth=1
+	while test $# -gt 0
+	do
+		case "$1" in
+		(-d) depth="${2:?'-d requires an argument'}"; shift ;;
+		(-f) format="${2:?'-f requires an argument'}"; shift ;;
+		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(--) shift; break ;;
+		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(*) break ;;
+		esac
+		shift
+	done
+
+	data="$(mktemp -dt ledgigraphXXXXXX)"
+	trap 'rm -rf "$data"' 0 INT TERM
+	ledger_balance_usd "$@" |
+		trim_common_prefix "$data"/prefix |
+		ledger_truncate "$depth" |
+		cut -f1-2 > "$data"/data.tsv
+	test -z "$title" && {
+		title="Compare $(cat "$data"/prefix)"
+		title="${title%:}"
+	}
+	plot -y "$%.0f" ${format:+-f "$format"} ${title:+-t "$title"} bar-chart.gp "$data"/data.tsv
 )
 
 while test $# -gt 0
@@ -98,5 +126,6 @@ case "$com" in
 (amount) graph_amount_over_time "$@" ;;
 (prices) graph_price_over_time "$@" ;;
 (value) graph_value_over_time "$@" ;;
+(bal|balance) graph_balance_compare "$@" ;;
 (*) echo "$1: Invalid command" 1>&2; exit 1 ;;
 esac

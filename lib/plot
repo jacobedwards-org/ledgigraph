@@ -1,10 +1,14 @@
 plot() (
 	: ${LEDGIGRAPH_DATA:=./data}
+
+	term='x11 persist'
 	while test $# -gt 0
 	do
 		case "$1" in
+		(-f) term="${2:?'-t requires an argument'}"; shift ;;
 		(-o) output="${2:?'-o requires an argument'}"; shift ;;
 		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-y) ytic="${2:?'-y requires an argument'}"; shift ;;
 		(--) shift; break ;;
 		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
 		(*) break ;;
@@ -13,5 +17,7 @@ plot() (
 	done
 	plotfile="${1:?'usage: plot plotfile [...]'}"
 	shift
-	gnuplot ${title:+-e "set title \"$title\""} -c "$LEDGIGRAPH_DATA"/plots/"$plotfile" "$@" > "${output:-/dev/stdout}"
+	$DEBUG &&
+		cat "$1" 1>&2
+	gnuplot -e 'set datafile separator "\t"' ${term:+-e "set term $term"} ${title:+-e "set title \"$title\""} ${ytic:+-e "set format y \"$ytic\""} -c "$LEDGIGRAPH_DATA"/plots/"$plotfile" "$@" > "${output:-/dev/stdout}"
 )

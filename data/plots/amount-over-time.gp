@@ -1,10 +1,6 @@
 # usage: datadir symbols [daily]
 # : Implement argument parsing
 
-set term pdfcairo size 11.5in,8in font "Helvetica,10"
-
-set datafile separator "\t"
-
 if (ARG3 eq "daily") {
 	set timefmt "%Y-%m-%d"
 	set format x "%Y-%m-%d"

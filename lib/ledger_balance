@@ -1,0 +1,27 @@
+# include: textproc
+
+# TODO: Commodities that don't resolve to USD cause a total to be
+#       output regardless of --no-total.
+ledger_balance_usd() (
+	ledger_balance "$@" -X USD | awk '$NF == "$" || $NF == "USD"'
+)
+
+# TODO: Non-leaf accounts with transactions on them will output the
+#       total of all sub-accounts in addition to the amount on the
+#       account itself.
+ledger_balance() (
+	ledger balance "$@" --no-total --flat --format '%A\t%(scrub(abs(get_at(display_total, 0))))\n' |
+		awk -F'	' -vOFS='	' '{
+		if (NF == 1) {
+			if (!a) {
+				printf "Missing account (%s)", $0 > "/dev/stderr"
+				exit 1
+			}
+			p = $1
+		} else {
+			a = $1
+			p = $2
+		} 
+		print a, p
+	}' | split_price 2
+)
