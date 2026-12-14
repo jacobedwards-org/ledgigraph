@@ -1,12 +1,49 @@
+err() {
+	echo "$progname: $*" 1>&2
+}
+
+die() {
+	err "$@"
+	exit 1
+}
+
+usage() (
+	prefix='usage:'
+	for usage in "$@"
+	do
+		echo "$prefix $progname $usage"
+		prefix='      '
+	done 1>&2
+)
+
+errusage() {
+	err "${1:?required}"
+	shift
+	usage "$@"
+	exit 1
+}
+
+getoptarg() (
+	opt="${1:?required}"
+	usage="${2:?required}"
+	shift 2
+	test $# -lt 1 &&
+		errusage "$opt: Requires an argument" "$usage"
+	echo "$1"
+)
+
 graph_amount_over_time() (
+	set -e
+	usage='amount [-f format] [-p period] [-t title] ledger_arguments'
+
 	period=monthly
 	title='Amount Over Time'
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-f) format="${2:?'-f requires an argument'}"; shift ;;
-		(-p) period="${2:?'-p requires an argument'}"; shift ;;
-		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-f) shift; format="$(getoptarg -f "$usage" "$@")";;
+		(-p) shift; period="$(getoptarg -p "$usage" "$@")";;
+		(-t) shift; title="$(getoptarg -t "$usage" "$@")";;
 		(--) shift; break ;;
 		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
 		(*) break ;;
@@ -26,14 +63,17 @@ graph_amount_over_time() (
 )
 
 graph_price_over_time() (
+	set -e
+	usage='price [-f format] [-t title] ledger_arguments'
+
 	title='Price Over Time'
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-f) format="${2:?'-f requires an argument'}"; shift ;;
-		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-f) shift; format="$(getoptarg -f "$usage" "$@")";;
+		(-t) shift; title="$(getoptarg -t "$usage" "$@")";;
 		(--) shift; break ;;
-		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(-*) errusage "$1: Invalid argument" "$usage";;
 		(*) break ;;
 		esac
 		shift
@@ -47,14 +87,17 @@ graph_price_over_time() (
 )
 
 graph_value_over_time() (
+	set -e
+	usage='value [-f format] [-t title] ledger_arguments'
+
 	title='Value Over Time'
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-f) format="${2:?'-f requires an argument'}"; shift ;;
-		(-t) title="${2:?'-t requires an argument'}"; shift ;;
+		(-f) shift; format="$(getoptarg -f "$usage" "$@")";;
+		(-t) shift; title="$(getoptarg -t "$usage" "$@")";;
 		(--) shift; break ;;
-		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
+		(-*) errusage "$1: Invalid argument." "$usage";;
 		(*) break ;;
 		esac
 		shift
@@ -68,16 +111,19 @@ graph_value_over_time() (
 )
 
 graph_balance_compare() (
+	set -e
+	usage='balance [-d depth] [-f format] [-t title] ledger_arguments'
+
 	depth=1
 	while test $# -gt 0
 	do
 		case "$1" in
-		(-d) depth="${2:?'-d requires an argument'}"; shift ;;
-		(-f) format="${2:?'-f requires an argument'}"; shift ;;
-		(-t) title="${2:?'-t requires an argument'}"; shift ;;
-		(--) shift; break ;;
-		(-*) echo "$1: Invalid argument" 1>&2; return 1 ;;
-		(*) break ;;
+		(-d) shift; depth="$(getoptarg -d "$usage" "$@")";;
+		(-f) shift; format="$(getoptarg -f "$usage" "$@")";;
+		(-t) shift; title="$(getoptarg -t "$usage" "$@")";;
+		(--) shift; shift; break;;
+		(-*) errusage "$1: Invalid argument." "$usage";;
+		(*) break;;
 		esac
 		shift
 	done
@@ -97,6 +143,8 @@ graph_balance_compare() (
 
 main() (
 	DEBUG=false
+	usages='amount prices value balance'
+	progname="$(basename "$0")"
 
 	while test $# -gt 0
 	do
@@ -109,7 +157,10 @@ main() (
 		esac
 		shift
 	done
-	com="${1:?requies command}"
+	if test $# -le 0; then
+		errusage 'No command.' $usages
+	fi
+	com="$1"
 	shift
 
 	case "$com" in
@@ -117,6 +168,6 @@ main() (
 	(prices) graph_price_over_time "$@" ;;
 	(value) graph_value_over_time "$@" ;;
 	(bal|balance) graph_balance_compare "$@" ;;
-	(*) echo "$1: Invalid command" 1>&2; exit 1 ;;
+	(*) errusage "$1: Invalid command. " $usages ;;
 	esac
 )
